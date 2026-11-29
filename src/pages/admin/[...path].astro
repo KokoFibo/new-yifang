@@ -1,0 +1,11 @@
+---
+// Semua alamat /admin/* dilayani oleh satu aplikasi Vue (Vue Router mengatur halaman di dalamnya).
+import AdminShell from "../../layouts/AdminShell.astro";
+import AdminApp from "../../admin/App.vue";
+
+export const prerender = false;
+---
+
+<AdminShell title="Yifang Admin">
+  <AdminApp client:only="vue" />
+</AdminShell>

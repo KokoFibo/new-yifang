@@ -1,0 +1,526 @@
+---
+// /en/blogs/<slug>/  dan  /zh/blogs/<slug>/
+import Layout from "../../../layouts/Layout.astro";
+import "../../../styles/article-images.css";
+import BlogCard from "../../../components/BlogCard.astro";
+import { render } from "astro:content";
+import { blogText } from "../../../i18n/blog";
+import {
+  getPosts,
+  getRelated,
+  formatDate,
+  resolveImage,
+  slugifyTag,
+  type BlogPost,
+} from "../../../lib/blog";
+import { blogPosting, breadcrumbList } from "../../../lib/schema";
+import { processHtmlBody } from "../../../lib/html-body";
+import { abs, SUPPORTED_LANGS, type Lang } from "../../../lib/seo";
+
+export async function getStaticPaths() {
+  const all = await getPosts();
+
+  // Pasangan terjemahan dikenali dari kunci (translationKey, atau slug yang sama pada artikel lama)
+  const byKey = new Map<string, Partial<Record<Lang, BlogPost>>>();
+  for (const p of all) {
+    const pair = byKey.get(p.key) ?? {};
+    pair[p.lang] = p;
+    byKey.set(p.key, pair);
+  }
+
+  return all.map((post) => {
+    // hreflang hanya untuk terjemahan yang benar-benar ada
+    const pair = byKey.get(post.key) ?? {};
+    const alternates: Partial<Record<Lang, string>> = {};
+    for (const l of SUPPORTED_LANGS) {
+      if (pair[l]) alternates[l] = pair[l]!.url;
+    }
+    const sameLang = all.filter((p) => p.lang === post.lang);
+    const i = sameLang.findIndex((p) => p.slug === post.slug);
+    return {
+      params: { lang: post.lang, slug: post.slug },
+      props: {
+        post,
+        alternates,
+        related: getRelated(post, all, 3),
+        newer: sameLang[i - 1],
+        older: sameLang[i + 1],
+      },
+    };
+  });
+}
+
+interface Props {
+  post: BlogPost;
+  alternates: Partial<Record<Lang, string>>;
+  related: BlogPost[];
+  newer?: BlogPost;
+  older?: BlogPost;
+}
+
+const { post, alternates, related, newer, older } = Astro.props;
+const lang = post.lang;
+const t = blogText[lang];
+// Artikel dari editor visual disimpan sebagai HTML; artikel lama masih Markdown
+const isHtml = post.format === "html";
+let Content: any = null;
+let bodyHtml = "";
+let headings: { depth: number; slug: string; text: string }[] = [];
+if (isHtml) {
+  const processed = processHtmlBody(post.entry.body ?? "");
+  bodyHtml = processed.html;
+  headings = processed.headings;
+} else {
+  const rendered = await render(post.entry);
+  Content = rendered.Content;
+  headings = rendered.headings;
+}
+
+const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
+const showToc = toc.length >= 3;
+const img = resolveImage(post.image, { srcset: post.imageSrcset, og: post.imageOg });
+// Gambar OG: pilihan khusus admin > varian 1200x630 dari sampul > gambar sampul apa adanya
+const og = post.ogImage
+  ? { src: post.ogImage, standard: true }
+  : img
+    ? { src: img.og, standard: img.ogStandard }
+    : undefined;
+
+const url = abs(post.url);
+const shareText = encodeURIComponent(post.title);
+const shareUrl = encodeURIComponent(url);
+
+const schema = [
+  blogPosting(post, [...new Set([img?.src, og?.src].filter((x): x is string => Boolean(x)))]),
+  breadcrumbList([
+    { name: t.home, url: `/${lang}/` },
+    { name: t.blog, url: `/${lang}/blogs/` },
+    ...(post.category
+      ? [{ name: post.category, url: `/${lang}/blogs/category/${slugifyTag(post.category)}/` }]
+      : []),
+    { name: post.title, url: post.url },
+  ]),
+];
+
+const shareLinks = [
+  { name: "WhatsApp", short: "WA", href: `https://wa.me/?text=${shareText}%20${shareUrl}` },
+  { name: "LinkedIn", short: "in", href: `https://www.linkedin.com/sharing/share-offsite/?url=${shareUrl}` },
+  { name: "X", short: "X", href: `https://twitter.com/intent/tweet?url=${shareUrl}&text=${shareText}` },
+  { name: "Facebook", short: "f", href: `https://www.facebook.com/sharer/sharer.php?u=${shareUrl}` },
+];
+---
+
+<Layout
+  title={post.title}
+  description={post.description}
+  image={og?.src}
+  imageWidth={og?.standard ? 1200 : undefined}
+  imageHeight={og?.standard ? 630 : undefined}
+  imageAlt={post.imageAlt}
+  type="article"
+  alternates={alternates}
+  contentLocale={post.contentLang}
+  article={{
+    publishedTime: post.pubDate,
+    modifiedTime: post.updatedDate ?? post.pubDate,
+    tags: post.tags,
+    author: post.author,
+  }}
+  schema={schema}
+  solidHeader
+>
+  <div
+    id="read-progress"
+    class="fixed left-0 top-0 z-[120] h-1 w-0 bg-primary transition-[width] duration-100"
+    aria-hidden="true"
+  >
+  </div>
+
+  <div class="bg-white text-slate-900">
+    <!-- ============ HERO: judul, meta, sampul — semuanya terpusat ============ -->
+    <header class="border-b border-slate-100 bg-gradient-to-b from-slate-50 via-white to-white pb-12 pt-32 md:pt-40">
+      <div class="mx-auto max-w-[820px] px-5 text-center sm:px-8">
+        <nav aria-label="Breadcrumb" class="mb-7 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[13px] text-slate-500">
+          <a href={`/${lang}/`} class="hover:text-primary">{t.home}</a>
+          <span aria-hidden="true">/</span>
+          <a href={`/${lang}/blogs/`} class="hover:text-primary">{t.blog}</a>
+          {
+            post.category && (
+              <>
+                <span aria-hidden="true">/</span>
+                <a href={`/${lang}/blogs/category/${slugifyTag(post.category)}/`} class="hover:text-primary">
+                  {post.category}
+                </a>
+              </>
+            )
+          }
+        </nav>
+
+        <div class="mb-5 flex flex-wrap justify-center gap-2">
+          {
+            post.tags.map((tag) => (
+              <a
+                href={`/${lang}/blogs/category/${slugifyTag(tag)}/`}
+                class="rounded-full bg-primary/10 px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-primary transition-colors hover:bg-primary hover:text-white"
+              >
+                {tag}
+              </a>
+            ))
+          }
+        </div>
+
+        <h1 class="text-balance text-[2rem] font-bold leading-[1.15] tracking-tight text-slate-900 sm:text-4xl md:text-[2.75rem]">
+          {post.title}
+        </h1>
+
+        <p class="mx-auto mt-6 max-w-[680px] text-balance text-base leading-relaxed text-slate-600 md:text-lg">
+          {post.description}
+        </p>
+
+        <div class="mt-8 flex flex-wrap items-center justify-center gap-x-5 gap-y-3 text-sm text-slate-500">
+          <div class="flex items-center gap-2.5">
+            <span class="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-sm font-bold text-white" aria-hidden="true">
+              {post.author.slice(0, 1).toUpperCase()}
+            </span>
+            <span class="font-semibold text-slate-800">{post.author}</span>
+          </div>
+          <span class="hidden h-4 w-px bg-slate-300 sm:block" aria-hidden="true"></span>
+          <time datetime={post.pubDate.toISOString()}>{formatDate(post.pubDate, post.contentLang)}</time>
+          {
+            post.updatedDate && (
+              <>
+                <span class="hidden h-4 w-px bg-slate-300 sm:block" aria-hidden="true"></span>
+                <span>
+                  {t.updated}{" "}
+                  <time datetime={post.updatedDate.toISOString()}>{formatDate(post.updatedDate, post.contentLang)}</time>
+                </span>
+              </>
+            )
+          }
+          <span class="hidden h-4 w-px bg-slate-300 sm:block" aria-hidden="true"></span>
+          <span>{post.readingMinutes} {t.minRead}</span>
+        </div>
+      </div>
+
+      {
+        img && (
+          <figure class="mx-auto mt-10 max-w-[1080px] px-5 sm:px-8">
+            <div class="overflow-hidden rounded-3xl bg-slate-100 shadow-2xl shadow-slate-300/40 ring-1 ring-slate-200">
+              <img
+                src={img.src}
+                srcset={img.srcset}
+                sizes="(min-width:1080px) 1032px, 100vw"
+                alt={post.imageAlt}
+                width="1200"
+                height="675"
+                loading="eager"
+                fetchpriority="high"
+                decoding="async"
+                class="aspect-[16/9] h-auto w-full object-cover"
+              />
+            </div>
+          </figure>
+        )
+      }
+    </header>
+
+    <!-- ============ ISI: rel kiri | kolom baca TERPUSAT | rel kanan ============ -->
+    <div class="mx-auto max-w-[1360px] px-5 py-12 sm:px-8 lg:py-16">
+      <div
+        class="grid gap-10 lg:grid-cols-[minmax(0,740px)_240px] lg:justify-center xl:grid-cols-[minmax(0,1fr)_minmax(0,740px)_minmax(0,1fr)] xl:gap-14"
+      >
+        <!-- Rel kiri (layar lebar): bagikan -->
+        <aside class="hidden xl:block" aria-label={t.share}>
+          <div class="sticky top-28 ml-auto flex w-14 flex-col items-center gap-2.5">
+            <span class="mb-1 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400 [writing-mode:vertical-rl]">{t.share}</span>
+            {
+              shareLinks.map((s) => (
+                <a
+                  href={s.href}
+                  target="_blank"
+                  rel="noopener noreferrer nofollow"
+                  title={s.name}
+                  aria-label={`${t.share} ${s.name}`}
+                  class="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-[11px] font-bold text-slate-600 transition-all hover:-translate-y-0.5 hover:bg-primary hover:text-white"
+                >
+                  {s.short}
+                </a>
+              ))
+            }
+            <button
+              type="button"
+              data-copy-link
+              data-url={url}
+              data-done={t.copied}
+              title={t.copyLink}
+              aria-label={t.copyLink}
+              class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-slate-900 text-white transition-all hover:-translate-y-0.5 hover:bg-primary"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path>
+              </svg>
+            </button>
+          </div>
+        </aside>
+
+        <!-- Kolom baca (tepat di tengah halaman) -->
+        <article class="min-w-0">
+          {
+            showToc && (
+              <details class="mb-10 rounded-2xl bg-slate-50 p-5 ring-1 ring-slate-200 lg:hidden">
+                <summary class="cursor-pointer text-sm font-bold text-slate-800">{t.toc}</summary>
+                <ul class="mt-4 space-y-2 text-sm">
+                  {toc.map((h) => (
+                    <li class={h.depth === 3 ? "pl-4" : ""}>
+                      <a href={`#${h.slug}`} class="text-slate-600 hover:text-primary">{h.text}</a>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )
+          }
+
+          <div
+            id="article-body"
+            class="prose prose-slate max-w-none md:prose-lg
+                   prose-headings:scroll-mt-28 prose-headings:font-bold prose-headings:tracking-tight prose-headings:text-slate-900
+                   prose-h2:mb-5 prose-h2:mt-14 prose-h2:border-b prose-h2:border-slate-200 prose-h2:pb-3 prose-h2:text-[1.6rem]
+                   prose-h3:mt-10 prose-h3:text-[1.25rem]
+                   prose-p:leading-[1.85] prose-p:text-slate-700
+                   prose-strong:text-slate-900
+                   prose-a:font-semibold prose-a:text-primary prose-a:no-underline hover:prose-a:underline
+                   prose-blockquote:rounded-r-2xl prose-blockquote:border-l-4 prose-blockquote:border-l-primary prose-blockquote:bg-slate-50 prose-blockquote:px-6 prose-blockquote:py-1 prose-blockquote:font-medium prose-blockquote:not-italic
+                   prose-li:marker:text-primary
+                   prose-img:rounded-2xl prose-img:shadow-lg
+                   prose-hr:my-12"
+          >
+            {isHtml ? <Fragment set:html={bodyHtml} /> : <Content />}
+          </div>
+
+          <div class="mt-12 flex flex-wrap gap-2 border-t border-slate-100 pt-8">
+            {
+              post.tags.map((tag) => (
+                <a
+                  href={`/${lang}/blogs/category/${slugifyTag(tag)}/`}
+                  class="rounded-full bg-slate-100 px-3.5 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:bg-primary hover:text-white"
+                >
+                  # {tag}
+                </a>
+              ))
+            }
+          </div>
+
+          <!-- Bagikan (layar < xl) -->
+          <div class="mt-6 flex flex-wrap items-center gap-2.5 xl:hidden">
+            <span class="mr-1 text-sm font-bold text-slate-800">{t.share}:</span>
+            {
+              shareLinks.map((s) => (
+                <a
+                  href={s.href}
+                  target="_blank"
+                  rel="noopener noreferrer nofollow"
+                  class="rounded-full bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-primary hover:text-white"
+                >
+                  {s.name}
+                </a>
+              ))
+            }
+            <button
+              type="button"
+              data-copy-link
+              data-url={url}
+              data-done={t.copied}
+              class="cursor-pointer rounded-full bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary"
+            >
+              {t.copyLink}
+            </button>
+          </div>
+
+          <!-- Penulis -->
+          <div class="mt-10 flex items-center gap-4 rounded-2xl bg-slate-50 p-5 ring-1 ring-slate-200">
+            <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary text-lg font-bold text-white" aria-hidden="true">
+              {post.author.slice(0, 1).toUpperCase()}
+            </span>
+            <div class="leading-snug">
+              <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-400">{t.writtenBy}</p>
+              <p class="text-base font-bold text-slate-900">{post.author}</p>
+            </div>
+          </div>
+        </article>
+
+        <!-- Rel kanan: daftar isi (atau "baca juga" bila artikel pendek) -->
+        <aside class="hidden lg:block">
+          <div class="sticky top-28 max-w-[260px]">
+            {
+              showToc ? (
+                <nav id="toc" aria-label={t.toc} class="max-h-[calc(100vh-9rem)] overflow-y-auto rounded-2xl bg-slate-50 p-5 ring-1 ring-slate-200">
+                  <p class="mb-4 text-[11px] font-bold uppercase tracking-[0.18em] text-slate-400">{t.toc}</p>
+                  <ul class="space-y-2.5 text-[13px]">
+                    {toc.map((h) => (
+                      <li class={h.depth === 3 ? "pl-4" : ""}>
+                        <a
+                          href={`#${h.slug}`}
+                          data-toc-link
+                          class="block border-l-2 border-transparent pl-3 leading-snug text-slate-500 transition-colors hover:text-primary"
+                        >
+                          {h.text}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </nav>
+              ) : (
+                related.length > 0 && (
+                  <div class="rounded-2xl bg-slate-50 p-5 ring-1 ring-slate-200">
+                    <p class="mb-4 text-[11px] font-bold uppercase tracking-[0.18em] text-slate-400">{t.related}</p>
+                    <ul class="space-y-4">
+                      {related.slice(0, 3).map((p) => (
+                        <li>
+                          <a href={p.url} class="block text-[13px] font-semibold leading-snug text-slate-700 transition-colors hover:text-primary">
+                            {p.title}
+                          </a>
+                          <span class="mt-1 block text-[11px] text-slate-400">{p.readingMinutes} {t.minRead}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )
+              )
+            }
+          </div>
+        </aside>
+      </div>
+    </div>
+
+    <!-- ============ CTA + navigasi + terkait (lebar konsisten) ============ -->
+    <div class="mx-auto max-w-[1080px] px-5 pb-6 sm:px-8">
+      <section class="relative overflow-hidden rounded-3xl bg-bgblack px-8 py-12 text-white md:px-14 md:py-14">
+        <div class="absolute inset-0 bg-[radial-gradient(60%_100%_at_100%_0%,rgba(198,42,39,0.45),transparent_60%)]" aria-hidden="true"></div>
+        <div class="relative mx-auto max-w-2xl text-center">
+          <p class="mb-3 text-[11px] font-bold uppercase tracking-[0.22em] text-white/60">{t.ctaKicker}</p>
+          <h2 class="mb-4 text-balance text-2xl font-bold leading-tight md:text-3xl">{t.ctaTitle}</h2>
+          <p class="mb-8 text-white/70">{t.ctaText}</p>
+          <div class="flex flex-wrap justify-center gap-3">
+            <a href={`/${lang}/yifang-academy/`} class="rounded-full bg-primary px-7 py-3 text-sm font-bold transition-transform hover:scale-105">
+              {t.ctaPrimary}
+            </a>
+            <a href={`/${lang}/career/jobs/`} class="rounded-full border border-white/25 px-7 py-3 text-sm font-bold transition-colors hover:bg-white hover:text-slate-900">
+              {t.ctaSecondary}
+            </a>
+          </div>
+        </div>
+      </section>
+
+      {
+        (newer || older) && (
+          <nav class="mt-8 grid gap-4 md:grid-cols-2" aria-label="Post navigation">
+            {older ? (
+              <a href={older.url} rel="prev" class="group rounded-2xl p-6 ring-1 ring-slate-200 transition-all hover:ring-primary/40">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">← {t.prev}</span>
+                <span class="mt-2 line-clamp-2 block font-bold text-slate-900 group-hover:text-primary">{older.title}</span>
+              </a>
+            ) : (
+              <span />
+            )}
+            {newer ? (
+              <a href={newer.url} rel="next" class="group rounded-2xl p-6 text-right ring-1 ring-slate-200 transition-all hover:ring-primary/40">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">{t.next} →</span>
+                <span class="mt-2 line-clamp-2 block font-bold text-slate-900 group-hover:text-primary">{newer.title}</span>
+              </a>
+            ) : (
+              <span />
+            )}
+          </nav>
+        )
+      }
+    </div>
+
+    {
+      related.length > 0 && (
+        <section class="mx-auto max-w-[1360px] px-5 pb-20 pt-14 sm:px-8" aria-labelledby="related-title">
+          <div class="mb-9 flex items-end justify-between gap-4">
+            <h2 id="related-title" class="text-2xl font-bold tracking-tight md:text-3xl">{t.related}</h2>
+            <a href={`/${lang}/blogs/`} class="shrink-0 text-sm font-bold text-primary hover:underline">{t.backToBlog} →</a>
+          </div>
+          <div class="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
+            {related.map((p) => (
+              <BlogCard post={p} />
+            ))}
+          </div>
+        </section>
+      )
+    }
+  </div>
+</Layout>
+
+<script>
+  // Link di dalam artikel: hanya link eksternal yang dibuka di tab baru
+  document.querySelectorAll<HTMLAnchorElement>("#article-body a[href]").forEach((a) => {
+    try {
+      const u = new URL(a.href, location.href);
+      if (u.origin !== location.origin && /^https?:$/.test(u.protocol)) {
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+      }
+    } catch {
+      /* abaikan href tidak valid */
+    }
+  });
+
+  // Progress bar baca
+  const bar = document.getElementById("read-progress");
+  const body = document.getElementById("article-body");
+  if (bar && body) {
+    const update = () => {
+      const rect = body.getBoundingClientRect();
+      const total = rect.height - window.innerHeight * 0.5;
+      const done = Math.min(Math.max(-rect.top + window.innerHeight * 0.2, 0), total);
+      bar.style.width = `${total > 0 ? (done / total) * 100 : 0}%`;
+    };
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+  }
+
+  // Sorot item daftar isi sesuai bagian yang sedang dibaca
+  const links = Array.from(document.querySelectorAll<HTMLAnchorElement>("[data-toc-link]"));
+  if (links.length) {
+    const map = new Map<string, HTMLAnchorElement>();
+    links.forEach((l) => map.set(decodeURIComponent(l.hash.slice(1)), l));
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((e) => {
+          if (!e.isIntersecting) return;
+          links.forEach((l) => {
+            l.classList.remove("!border-primary", "!text-primary", "font-semibold");
+          });
+          const link = map.get(e.target.id);
+          link?.classList.add("!border-primary", "!text-primary", "font-semibold");
+        });
+      },
+      { rootMargin: "-15% 0px -70% 0px" }
+    );
+    map.forEach((_, id) => {
+      const el = document.getElementById(id);
+      if (el) observer.observe(el);
+    });
+  }
+
+  // Salin link
+  document.querySelectorAll<HTMLButtonElement>("[data-copy-link]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const original = btn.innerHTML;
+      try {
+        await navigator.clipboard.writeText(btn.dataset.url ?? location.href);
+        btn.textContent = btn.dataset.done ?? "Copied";
+        btn.classList.add("!bg-emerald-600");
+        setTimeout(() => {
+          btn.innerHTML = original;
+          btn.classList.remove("!bg-emerald-600");
+        }, 1800);
+      } catch {
+        /* clipboard tidak tersedia */
+      }
+    });
+  });
+</script>

@@ -1,0 +1,66 @@
+---
+import Para from "./Para.astro";
+
+const {
+  subtitle,
+  title,
+
+  main = [],
+  list = [],
+  listStyle = "ul",
+  defaultStyle = {},
+  thestyle = [],
+
+  imageUrl,
+  alt,
+  reverse = false,
+} = Astro.props;
+---
+
+<section class="content-card-section w-full py-6 md:py-12 overflow-hidden">
+  <div class="max-w-7xl mx-auto px-6">
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 items-center">
+      <!-- IMAGE -->
+      <div
+        class={`card-image relative ${reverse ? "lg:order-2" : "lg:order-1"}`}
+      >
+        <div class="absolute -inset-4 bg-primary/5 rounded-2xl -z-10"></div>
+        <img loading="lazy" decoding="async"
+          src={imageUrl}
+          alt={alt}
+          class="w-full h-auto rounded-xl shadow-2xl object-cover"
+        />
+      </div>
+
+      <!-- TEXT -->
+      <div
+        class={`card-text space-y-4 ${reverse ? "lg:order-1" : "lg:order-2"}`}
+      >
+        {
+          subtitle && (
+            <span class="inline-block text-primary font-bold tracking-[0.2em] text-xs md:text-sm uppercase mb-4 border-b-2 border-primary/20 pb-1">
+              {subtitle}
+            </span>
+          )
+        }
+
+        {
+          title && (
+            <h2 class="text-2xl md:text-3xl lg:text-4xl font-bold text-gray-900 leading-tight mb-6">
+              {title}
+            </h2>
+          )
+        }
+        <div class="w-12 h-1 bg-primary mb-6"></div>
+
+        <Para
+          main={main}
+          list={list}
+          listStyle={listStyle}
+          defaultStyle={defaultStyle}
+          thestyle={thestyle}
+        />
+      </div>
+    </div>
+  </div>
+</section>

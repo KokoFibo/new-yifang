@@ -1,0 +1,24 @@
+---
+interface Props {
+  bgColor?: string;
+  textColor?: string;
+  hoverColor?: string;
+  title: string;
+}
+const {
+  bgColor = "bg-primary",
+  textColor = "text-white",
+  hoverColor = "hover:bg-red-700",
+  title,
+} = Astro.props;
+---
+
+<button
+  class={`${textColor} ${bgColor} ${hoverColor} px-6 py-3 rounded-lg inline-flex items-center gap-2
+          text-sm sm:text-base font-semibold tracking-wide cursor-pointer
+          shadow-sm hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0 active:scale-95
+          transition-all duration-300 focus-visible:outline-none focus-visible:ring-2
+          focus-visible:ring-primary focus-visible:ring-offset-2`}
+>
+  {title}
+</button>

@@ -1,0 +1,43 @@
+[
+  {
+    "key": "electric-vehicle",
+    "names": {
+      "en": "Electric Vehicle",
+      "zh": "电动汽车"
+    }
+  },
+  {
+    "key": "manufacturing",
+    "names": {
+      "en": "Manufacturing",
+      "zh": "制造业"
+    }
+  },
+  {
+    "key": "motivasi-kerja",
+    "names": {
+      "en": "Motivasi Kerja",
+      "zh": "工作动力"
+    }
+  },
+  {
+    "key": "tips-dan-tricks",
+    "names": {
+      "en": "Tips & Tricks",
+      "zh": "资讯"
+    }
+  },
+  {
+    "key": "cat-2fa297",
+    "names": {
+      "zh": "技巧与窍门"
+    }
+  },
+  {
+    "key": "teknisi",
+    "names": {
+      "en": "Teknisi",
+      "zh": "技术人员"
+    }
+  }
+]

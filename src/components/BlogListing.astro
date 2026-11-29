@@ -1,0 +1,352 @@
+---
+// src/components/BlogListing.astro
+// Tampilan daftar artikel: hero + pencarian, chip kategori, artikel unggulan, grid, pagination.
+import BlogCard from "./BlogCard.astro";
+import BlogFeatured from "./BlogFeatured.astro";
+import Pagination from "./Pagination.astro";
+import { blogText } from "../i18n/blog";
+import { formatDate, type BlogPost, type Category } from "../lib/blog";
+import { truncate, type Lang } from "../lib/seo";
+
+interface Props {
+  lang: Lang;
+  heading: string;
+  subtitle?: string;
+  items: BlogPost[];
+  featured?: BlogPost;
+  allPosts: BlogPost[]; // untuk indeks pencarian
+  categories: Category[];
+  activeCategory?: Category;
+  basePath: string;
+  page: number;
+  totalPages: number;
+  total: number;
+}
+
+const {
+  lang,
+  heading,
+  subtitle,
+  items,
+  featured,
+  allPosts,
+  categories,
+  activeCategory,
+  basePath,
+  page,
+  totalPages,
+  total,
+} = Astro.props;
+
+const t = blogText[lang];
+const blogHome = `/${lang}/blogs/`;
+
+// Indeks ringan untuk pencarian di browser
+const searchIndex = allPosts.map((p) => ({
+  t: p.title,
+  d: truncate(p.description, 140),
+  u: p.url,
+  c: p.category,
+  m: p.readingMinutes,
+  s: formatDate(p.pubDate, p.contentLang),
+}));
+const searchIndexJson = JSON.stringify(searchIndex).replace(/</g, "\\u003c");
+
+const chipBase =
+  "shrink-0 rounded-full px-5 py-2.5 text-sm font-bold transition-all duration-300";
+---
+
+<section class="relative isolate overflow-hidden bg-bgblack pb-20 pt-36 text-white md:pb-24 md:pt-44">
+  <div class="blog-hero-glow absolute inset-0 -z-10" aria-hidden="true"></div>
+  <div class="blog-hero-grid absolute inset-0 -z-10" aria-hidden="true"></div>
+
+  <div class="mx-auto max-w-[1360px] px-6">
+    {
+      activeCategory && (
+        <nav aria-label="Breadcrumb" class="mb-6 text-sm text-white/60">
+          <a href={blogHome} class="hover:text-white">{t.blog}</a>
+          <span class="mx-2" aria-hidden="true">/</span>
+          <span class="text-white/90">{activeCategory.name}</span>
+        </nav>
+      )
+    }
+
+    <p
+      class="mb-5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-white/80 backdrop-blur"
+    >
+      <span class="h-1.5 w-1.5 rounded-full bg-primary"></span>
+      {activeCategory ? t.category : t.heroKicker}
+    </p>
+
+    <h1 class="max-w-3xl text-4xl font-bold leading-[1.1] tracking-tight md:text-6xl">
+      {heading}
+    </h1>
+    {
+      subtitle && (
+        <p class="mt-5 max-w-2xl text-base leading-relaxed text-white/70 md:text-lg">
+          {subtitle}
+        </p>
+      )
+    }
+
+    <div id="blog-search" class="relative mt-10 max-w-2xl">
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        class="pointer-events-none absolute left-5 top-1/2 h-5 w-5 -translate-y-1/2 text-white/50"
+        fill="none"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        stroke-width="2"
+        aria-hidden="true"
+      >
+        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+        ></path>
+      </svg>
+      <input
+        id="search-input"
+        type="search"
+        autocomplete="off"
+        role="combobox"
+        aria-expanded="false"
+        aria-controls="search-results"
+        aria-label={t.searchPlaceholder}
+        placeholder={t.searchPlaceholder}
+        class="w-full rounded-2xl border border-white/15 bg-white/10 py-4 pl-14 pr-16 text-base text-white placeholder-white/50 outline-none backdrop-blur transition focus:border-primary focus:bg-white/15 focus:ring-4 focus:ring-primary/20"
+      />
+      <kbd
+        class="pointer-events-none absolute right-4 top-1/2 hidden -translate-y-1/2 rounded-md border border-white/20 px-2 py-0.5 text-xs text-white/50 md:block"
+        title={t.searchHint}>/</kbd
+      >
+      <ul
+        id="search-results"
+        role="listbox"
+        class="absolute z-30 mt-3 hidden max-h-[26rem] w-full overflow-y-auto rounded-2xl bg-white text-slate-900 shadow-2xl ring-1 ring-black/5"
+      >
+      </ul>
+      <p id="search-empty" class="hidden px-1 pt-3 text-sm text-white/60">
+        {t.noResult}
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="bg-slate-50 py-14 md:py-20">
+  <div class="mx-auto max-w-[1360px] px-6">
+    <div class="-mx-6 mb-12 overflow-x-auto px-6 pb-2 [scrollbar-width:none]">
+      <ul class="flex w-max items-center gap-2.5 md:w-auto md:flex-wrap" aria-label={t.topics}>
+        <li>
+          <a
+            href={blogHome}
+            aria-current={!activeCategory ? "page" : undefined}
+            class={`${chipBase} ${
+              !activeCategory
+                ? "bg-primary text-white shadow-lg shadow-primary/30"
+                : "bg-white text-slate-600 ring-1 ring-slate-200 hover:text-primary hover:ring-primary/40"
+            }`}
+          >
+            {t.all}
+          </a>
+        </li>
+        {
+          categories.map((c) => (
+            <li>
+              <a
+                href={`${blogHome}category/${c.slug}/`}
+                aria-current={activeCategory?.slug === c.slug ? "page" : undefined}
+                class={`${chipBase} ${
+                  activeCategory?.slug === c.slug
+                    ? "bg-primary text-white shadow-lg shadow-primary/30"
+                    : "bg-white text-slate-600 ring-1 ring-slate-200 hover:text-primary hover:ring-primary/40"
+                }`}
+              >
+                {c.name}
+                <span class="ml-1.5 text-xs opacity-60">{c.count}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+
+    {featured && <div class="mb-16"><BlogFeatured post={featured} /></div>}
+
+    {
+      items.length > 0 ? (
+        <>
+          <div class="mb-8 flex items-end justify-between gap-4">
+            <h2 class="text-2xl font-bold tracking-tight text-slate-900 md:text-3xl">
+              {activeCategory ? activeCategory.name : t.latest}
+            </h2>
+            <p class="text-sm font-medium text-slate-500">
+              {total} {t.articlesCount}
+            </p>
+          </div>
+          <div class="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
+            {items.map((post, i) => (
+              <BlogCard post={post} priority={!featured && page === 1 && i < 3} />
+            ))}
+          </div>
+          <Pagination lang={lang} basePath={basePath} page={page} totalPages={totalPages} />
+        </>
+      ) : (
+        !featured && (
+          <div class="rounded-3xl border-2 border-dashed border-slate-200 py-24 text-center">
+            <p class="text-lg italic text-slate-400">{t.noResult}</p>
+          </div>
+        )
+      )
+    }
+  </div>
+</section>
+
+<script is:inline type="application/json" id="post-index" set:html={searchIndexJson} />
+
+<script>
+  interface Item {
+    t: string;
+    d: string;
+    u: string;
+    c: string;
+    m: number;
+    s: string;
+  }
+
+  const input = document.getElementById("search-input") as HTMLInputElement | null;
+  const list = document.getElementById("search-results") as HTMLUListElement | null;
+  const empty = document.getElementById("search-empty");
+  const raw = document.getElementById("post-index")?.textContent ?? "[]";
+
+  let index: Item[] = [];
+  try {
+    index = JSON.parse(raw);
+  } catch {
+    index = [];
+  }
+
+  const norm = (s: string) => s.toLowerCase().normalize("NFKD");
+  let active = -1;
+  let current: Item[] = [];
+
+  function close() {
+    list?.classList.add("hidden");
+    input?.setAttribute("aria-expanded", "false");
+    active = -1;
+  }
+
+  function setActive(i: number) {
+    const nodes = list ? Array.from(list.children) : [];
+    nodes.forEach((n, idx) => {
+      n.setAttribute("aria-selected", String(idx === i));
+      n.classList.toggle("bg-slate-50", idx === i);
+    });
+    active = i;
+    (nodes[i] as HTMLElement | undefined)?.scrollIntoView({ block: "nearest" });
+  }
+
+  function render(results: Item[]) {
+    if (!list) return;
+    list.replaceChildren();
+    current = results;
+    for (const r of results) {
+      const li = document.createElement("li");
+      li.setAttribute("role", "option");
+      const a = document.createElement("a");
+      a.href = r.u;
+      a.className =
+        "block border-b border-slate-100 px-5 py-4 transition-colors last:border-0 hover:bg-slate-50";
+      const meta = document.createElement("span");
+      meta.className = "mb-1 block text-[11px] font-bold uppercase tracking-wider text-primary";
+      meta.textContent = [r.c, r.s].filter(Boolean).join(" · ");
+      const title = document.createElement("span");
+      title.className = "block text-sm font-bold leading-snug text-slate-900";
+      title.textContent = r.t;
+      const desc = document.createElement("span");
+      desc.className = "mt-1 line-clamp-1 block text-xs text-slate-500";
+      desc.textContent = r.d;
+      a.append(meta, title, desc);
+      li.append(a);
+      list.append(li);
+    }
+    const has = results.length > 0;
+    list.classList.toggle("hidden", !has);
+    input?.setAttribute("aria-expanded", String(has));
+    active = -1;
+  }
+
+  function search(q: string) {
+    const query = norm(q.trim());
+    if (!query) {
+      close();
+      empty?.classList.add("hidden");
+      return;
+    }
+    const terms = query.split(/\s+/);
+    const results = index
+      .map((it) => {
+        const hay = norm(`${it.t} ${it.c} ${it.d}`);
+        if (!terms.every((t) => hay.includes(t))) return null;
+        const inTitle = terms.every((t) => norm(it.t).includes(t));
+        return { it, score: inTitle ? 2 : 1 };
+      })
+      .filter((x): x is { it: Item; score: number } => x !== null)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 6)
+      .map((x) => x.it);
+    render(results);
+    empty?.classList.toggle("hidden", results.length > 0);
+  }
+
+  let timer: number | undefined;
+  input?.addEventListener("input", () => {
+    window.clearTimeout(timer);
+    timer = window.setTimeout(() => search(input.value), 120);
+  });
+
+  input?.addEventListener("keydown", (e) => {
+    const n = current.length;
+    if (e.key === "ArrowDown" && n) {
+      e.preventDefault();
+      setActive((active + 1) % n);
+    } else if (e.key === "ArrowUp" && n) {
+      e.preventDefault();
+      setActive((active - 1 + n) % n);
+    } else if (e.key === "Enter") {
+      const target = current[active >= 0 ? active : 0];
+      if (target) {
+        e.preventDefault();
+        window.location.href = target.u;
+      }
+    } else if (e.key === "Escape") {
+      close();
+      input.blur();
+    }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    const el = document.activeElement;
+    const typing =
+      el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el?.hasAttribute("contenteditable");
+    if (e.key === "/" && !typing && !e.metaKey && !e.ctrlKey) {
+      e.preventDefault();
+      input?.focus();
+    }
+  });
+
+  document.addEventListener("click", (e) => {
+    if (!(e.target as HTMLElement).closest("#blog-search")) close();
+  });
+</script>
+
+<style>
+  .blog-hero-glow {
+    background:
+      radial-gradient(60% 90% at 85% 0%, rgba(198, 42, 39, 0.38), transparent 60%),
+      radial-gradient(45% 70% at 0% 100%, rgba(198, 42, 39, 0.2), transparent 60%);
+  }
+  .blog-hero-grid {
+    background-image: radial-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1px);
+    background-size: 26px 26px;
+    -webkit-mask-image: linear-gradient(to bottom, #000 30%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 30%, transparent 100%);
+  }
+</style>

@@ -1,0 +1,55 @@
+---
+// /en/blogs/  dan  /zh/blogs/
+import Layout from "../../../layouts/Layout.astro";
+import BlogListing from "../../../components/BlogListing.astro";
+import { getEntry } from "astro:content";
+import { blogText } from "../../../i18n/blog";
+import { buildListing } from "../../../lib/listing";
+import { breadcrumbList, collectionPage } from "../../../lib/schema";
+import type { Lang } from "../../../lib/seo";
+
+export function getStaticPaths() {
+  return [{ params: { lang: "en" } }, { params: { lang: "zh" } }];
+}
+
+const lang = Astro.params.lang as Lang;
+const t = blogText[lang];
+const listing = await buildListing(lang, undefined, 1);
+const page = (await getEntry("blogs-page", lang))?.data ?? {};
+
+const path = `/${lang}/blogs/`;
+const schema = [
+  collectionPage({
+    name: t.metaTitleIndex,
+    description: t.metaDescIndex,
+    url: path,
+    lang,
+    posts: [listing.featured, ...listing.items].filter(Boolean) as any,
+  }),
+  breadcrumbList([
+    { name: t.home, url: `/${lang}/` },
+    { name: t.blog, url: path },
+  ]),
+];
+---
+
+<Layout
+  title={t.metaTitleIndex}
+  description={t.metaDescIndex}
+  image={`/images/og/blogs-${lang}-og.webp`}
+  schema={schema}
+>
+  <BlogListing
+    lang={lang}
+    heading={page.title ?? "Blog & News"}
+    subtitle={page.subtitle}
+    items={listing.items}
+    featured={listing.featured}
+    allPosts={listing.all}
+    categories={listing.categories}
+    basePath={path}
+    page={1}
+    totalPages={listing.totalPages}
+    total={listing.scopedCount}
+  />
+</Layout>

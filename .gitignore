@@ -1,0 +1,10 @@
+node_modules/
+dist/
+releases/
+.astro/
+.env
+.env.*
+!.env.example
+.admin-data/
+.DS_Store
+public/uploads/

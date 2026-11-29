@@ -1,0 +1,106 @@
+---
+import Button from "../../components/Button.astro";
+import { getEntry } from "astro:content";
+import { getLangFromUrl } from "../../i18n/utils.js";
+
+const lang = getLangFromUrl(Astro.url);
+const entry = await getEntry("one-stop-solution", lang);
+const { data } = entry;
+---
+
+<section
+  id="company-section"
+  class="bg-section relative flex items-center justify-center mt-10 lg:mt-24 p-6 lg:p-12 overflow-hidden"
+>
+  <div class="w-full max-w-7xl mx-auto">
+    <div
+      class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 lg:gap-12 items-center"
+    >
+      <div id="company-text" class="flex flex-col gap-5 text-left order-1">
+        <div class="space-y-2">
+          <h5
+            class="text-primary font-bold tracking-widest uppercase text-xs sm:text-sm"
+          >
+            {data.badge}
+          </h5>
+          <h2
+            class="text-2xl sm:text-3xl lg:text-4xl font-bold leading-tight text-slate-900"
+          >
+            {data.title}
+          </h2>
+        </div>
+
+        <div class="space-y-4 text-yfgrey text-base leading-relaxed">
+          {data.description.map((text) => <p>{text}</p>)}
+        </div>
+
+        <div class="mt-4">
+          <Button title={data.buttonText} />
+        </div>
+      </div>
+
+      <div
+        id="company-img-container"
+        class="flex items-center justify-center order-2 md:order-3 lg:order-2"
+      >
+        <img
+          src="/images/YIFANG-5-1.webp"
+          alt="yifang-company"
+          class="w-full h-auto max-h-[350px] lg:max-h-[500px] object-contain drop-shadow-xl"
+          loading="lazy"
+        />
+      </div>
+
+      <div
+        id="company-stats"
+        class="flex flex-col gap-4 order-3 md:order-2 lg:order-3"
+      >
+        {
+          data.stats.map((stat) => (
+            <div class="stat-card bg-white/60 backdrop-blur-sm p-6 rounded-2xl shadow-sm border border-slate-100 text-center">
+              <h2 class="text-primary text-3xl md:text-4xl font-bold">
+                {stat.value}
+              </h2>
+              <p class="text-yfgrey text-xs md:text-sm font-medium uppercase tracking-wide">
+                {stat.label}
+              </p>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { revealTimeline } from "../../scripts/scrollReveal.js";
+
+  revealTimeline("#company-section", "top 75%")
+    .from("#company-text", {
+      x: -30,
+      opacity: 0,
+      duration: 0.8,
+      ease: "power2.out",
+    })
+    .from(
+      "#company-img-container",
+      {
+        scale: 0.9,
+        opacity: 0,
+        duration: 1,
+        ease: "back.out(1.7)",
+      },
+      "-=0.4",
+    )
+    .from(
+      ".stat-card",
+      {
+        y: 20,
+        opacity: 0,
+        duration: 0.6,
+        stagger: 0.2,
+        ease: "power2.out",
+      },
+      "-=0.6",
+    );
+</script>

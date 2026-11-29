@@ -1,0 +1,5 @@
+---
+// Root "/" -> halaman bahasa default. Di produksi nginx mengalihkan lebih dulu
+// berdasarkan Accept-Language; ini fallback (meta refresh + canonical) bila nginx tidak dipakai.
+return Astro.redirect("/en/", 301);
+---

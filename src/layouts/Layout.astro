@@ -1,0 +1,110 @@
+---
+import Footer from "../components/Footer.astro";
+import Header from "../components/Header.astro";
+import SEO from "../components/SEO.astro";
+import "@fontsource-variable/inter";
+import "../styles/global.css";
+import { getLangFromUrl } from "../i18n/utils.js";
+import { LOCALE_META, INDEXABLE, type Lang } from "../lib/seo";
+
+interface Props {
+  title?: string;
+  description?: string;
+  image?: string;
+  imageAlt?: string;
+  imageWidth?: number;
+  imageHeight?: number;
+  noindex?: boolean;
+  type?: "website" | "article";
+  alternates?: Partial<Record<Lang, string>>;
+  contentLocale?: "en" | "id" | "zh";
+  article?: {
+    publishedTime?: Date;
+    modifiedTime?: Date;
+    tags?: string[];
+    author?: string;
+  };
+  schema?: Record<string, unknown> | Record<string, unknown>[];
+  /** Bar hitam di belakang header (halaman putih seperti blog) */
+  solidHeader?: boolean;
+}
+
+const lang = getLangFromUrl(Astro.url) as Lang;
+const {
+  title,
+  description = "Official website of Yifang Group",
+  solidHeader = false,
+  contentLocale,
+  ...seo
+} = Astro.props;
+
+// Atribut <html lang>: ikuti bahasa isi halaman bila diketahui (mis. artikel Indonesia)
+const htmlLang = contentLocale === "id" ? "id" : LOCALE_META[lang].html;
+const fontClass = lang === "zh" ? "font-chinese" : "";
+const gaInline =
+  'window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag("js",new Date());gtag("config","G-WT79DVZYQ8");';
+---
+
+<!doctype html>
+<html lang={htmlLang} class={fontClass}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="generator" content={Astro.generator} />
+
+    <SEO
+      title={title}
+      description={description}
+      lang={lang}
+      contentLocale={contentLocale}
+      {...seo}
+    />
+
+    {INDEXABLE && <link rel="sitemap" href="/sitemap-index.xml" />}
+
+    <!-- Icons -->
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+
+    <!-- Noto Sans SC hanya dimuat di halaman Mandarin, tanpa memblokir render -->
+    {
+      lang === "zh" && (
+        <>
+          <link rel="preconnect" href="https://fonts.googleapis.com" />
+          <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+          <link
+            rel="stylesheet"
+            href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap"
+            media="print"
+            onload="this.media='all'"
+          />
+        </>
+      )
+    }
+
+    <!-- Google tag (gtag.js): hanya di domain produksi agar data analytics tidak tercampur staging -->
+    {
+      INDEXABLE && (
+        <>
+          <script
+            is:inline
+            async
+            src="https://www.googletagmanager.com/gtag/js?id=G-WT79DVZYQ8"
+          />
+          <script is:inline set:html={gaInline} />
+        </>
+      )
+    }
+  </head>
+
+  <body class="min-h-screen">
+    <Header />
+    {solidHeader && <div class="h-24 bg-black w-full fixed top-0 z-40 shadow-md" aria-hidden="true" />}
+    <main id="main-content">
+      <slot />
+    </main>
+    <Footer />
+  </body>
+</html>

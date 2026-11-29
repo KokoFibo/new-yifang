@@ -1,0 +1,223 @@
+---
+import ButtonRipple from "../WaterRippleButton.astro";
+import PlayRipple from "../PlayRipple.astro";
+import { X } from "lucide-astro";
+
+import { getEntry } from "astro:content";
+import { getLangFromUrl } from "../../i18n/utils.js";
+
+const lang = getLangFromUrl(Astro.url);
+const entry = await getEntry("hero", lang);
+const { data } = entry;
+
+// const { youtubeId = "7P-Xsyc2xU4" } = Astro.props;
+
+const YOUTUBE_VIDEO_ID = "7P-Xsyc2xU4";
+---
+
+<section id="hero" class="relative min-h-screen flex items-center">
+  <div id="hero-bg-stage" class="absolute inset-0 overflow-hidden">
+    <div
+      id="hero-bg-a"
+      class="hero-bg-layer absolute inset-0 bg-cover bg-center bg-no-repeat"
+    >
+    </div>
+    <div
+      id="hero-bg-b"
+      class="hero-bg-layer absolute inset-0 bg-cover bg-center bg-no-repeat opacity-0"
+    >
+    </div>
+  </div>
+
+  <div class="absolute inset-0 bg-black/50 flex items-center justify-center">
+    <div
+      id="hero-content"
+      class="text-center text-white max-w-5xl mx-auto px-6 py-12 md:py-24"
+    >
+      <h1
+        class="reveal text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold mb-6 leading-[1.1] tracking-tight max-w-4xl mx-auto"
+      >
+        {data.hero.title}
+      </h1>
+      <p
+        class="reveal text-base sm:text-lg md:text-xl mb-8 leading-relaxed opacity-90 max-w-3xl mx-auto"
+      >
+        {data.hero.subtitle}
+      </p>
+      <div class="reveal inline-block">
+        <ButtonRipple bgColor="bg-primary" textColor="text-white">
+          {data.hero.button}
+        </ButtonRipple>
+      </div>
+    </div>
+  </div>
+
+  <div
+    id="profile-banner"
+    class="absolute bottom-0 right-0 w-full sm:w-2/3 lg:w-1/2 bg-white shadow-lg border-t flex items-center p-3 sm:p-4 gap-4 z-20"
+  >
+    <div
+      id="play-video-trigger"
+      class="cursor-pointer hover:scale-105 transition-transform"
+    >
+      <PlayRipple />
+    </div>
+
+    <div>
+      <div
+        class="font-semibold text-primary text-[11px] sm:text-sm uppercase tracking-wider"
+      >
+        {data.company.group}
+      </div>
+      <div class="font-bold text-lg sm:text-2xl text-slate-900">
+        {data.company.profile}
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- VIDEO MODAL -->
+<div
+  id="video-modal"
+  class="fixed inset-0 z-50 hidden items-center justify-center bg-black/90 backdrop-blur-sm p-4 sm:p-8"
+>
+  <button
+    id="close-video"
+    hidden
+    class="absolute top-6 right-6 z-60 text-white/80 hover:text-white transition-colors cursor-pointer"
+  >
+    <X size={48} />
+  </button>
+
+  <div
+    class="relative w-full max-w-5xl aspect-video bg-black shadow-2xl rounded-xl overflow-hidden"
+  >
+    <iframe
+      id="youtube-iframe"
+      class="w-full h-full"
+      src=""
+      title="YouTube video player"
+      frameborder="0"
+      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+      allowfullscreen></iframe>
+  </div>
+</div>
+
+<script is:inline define:vars={{ YOUTUBE_VIDEO_ID }}>
+  // LOGIKA MODAL VIDEO (JS Murni)
+  const trigger = document.getElementById("play-video-trigger");
+  const modal = document.getElementById("video-modal");
+  const closeBtn = document.getElementById("close-video");
+  const iframe = document.getElementById("youtube-iframe");
+
+  if (trigger && modal) {
+    // Buka Modal
+    trigger.addEventListener("click", () => {
+      iframe.src = `https://www.youtube.com/embed/7P-Xsyc2xU4?start=1`;
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      // document.body.style.overflow = "hidden"; // Kunci scroll
+    });
+
+    // Tutup Modal
+    const handleClose = () => {
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+      iframe.src = ""; // Stop video
+      document.body.style.overflow = ""; // Unlock scroll
+    };
+
+    closeBtn.addEventListener("click", handleClose);
+
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) handleClose();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") handleClose();
+    });
+  }
+</script>
+
+<script>
+  // LOGIKA GSAP & BACKGROUND SLIDER
+  import { gsap } from "gsap";
+  import { revealEach } from "../../scripts/scrollReveal.js";
+
+  window.addEventListener("DOMContentLoaded", () => {
+    const tl = gsap.timeline();
+    tl.from(".reveal", {
+      y: 30,
+      opacity: 0,
+      duration: 1,
+      stagger: 0.2,
+      ease: "power3.out",
+      delay: 0.5,
+    });
+    tl.from(
+      "#profile-banner",
+      { x: 100, opacity: 0, duration: 0.8, ease: "power2.out" },
+      "-=0.5",
+    );
+  });
+
+  revealEach(".section-reveal", { y: 40 });
+
+  const images = [
+    "/images/HEADER-2000x1125-1.webp",
+    "/images/HEADER-2000x1125-2.webp",
+    "/images/HEADER-2000x1125-3.webp",
+    "/images/HEADER-2000x1125-4.webp",
+    "/images/HEADER-2000x1125-5.webp",
+    "/images/HEADER-2000x1125-6.webp",
+    "/images/HEADER-2000x1125-7.webp",
+    "/images/HEADER-2000x1125-8.webp",
+  ];
+
+  const layerA = document.getElementById("hero-bg-a");
+  const layerB = document.getElementById("hero-bg-b");
+
+  if (layerA && layerB) {
+    let currentIndex = 0;
+    let showingA = true;
+
+    layerA.style.backgroundImage = `url(${images[0]})`;
+
+    // Preload images so the crossfade never shows a blank frame
+    images.forEach((src) => {
+      const img = new Image();
+      img.src = src;
+    });
+
+    setInterval(() => {
+      currentIndex = (currentIndex + 1) % images.length;
+      const incoming = showingA ? layerB : layerA;
+      const outgoing = showingA ? layerA : layerB;
+
+      incoming.style.backgroundImage = `url(${images[currentIndex]})`;
+      gsap.to(incoming, { opacity: 1, duration: 1.2, ease: "power1.inOut" });
+      gsap.to(outgoing, { opacity: 0, duration: 1.2, ease: "power1.inOut" });
+
+      showingA = !showingA;
+    }, 5000);
+  }
+</script>
+
+<style>
+  @keyframes zoom {
+    from {
+      transform: scale(1);
+    }
+    to {
+      transform: scale(1.08);
+    }
+  }
+  .hero-bg-layer {
+    animation: zoom 24s ease-in-out infinite alternate;
+    will-change: transform, opacity;
+    transition: opacity 1.2s ease-in-out;
+  }
+  .reveal,
+  .section-reveal {
+    visibility: visible;
+  }
+</style>

@@ -1,0 +1,106 @@
+
+@import "tailwindcss";
+@plugin "@tailwindcss/typography";
+
+@theme {
+  /* --color-primary: #0ea5e9; */
+  --color-primary: rgb(198, 42, 39);
+  --color-secondary: #22c55e;
+  --color-accent: #f97316;
+  /* --color-yfgrey: rgb(155, 155, 168); */
+  --color-yfgrey: rgb(155, 155, 168);
+  --color-surface: rgb(155, 155, 168);
+  /* --color-bgwhite: rgb(246, 246, 246); */
+  --color-bgwhite: #fbfbfd;
+  --color-bgblack: #18181b;
+}
+
+@utility prose-yifang {
+  /* Mengatur variabel internal prose tailwind */
+  --tw-prose-body: var(--color-yfgrey);
+  --tw-prose-headings: white;
+  --tw-prose-links: var(--color-primary);
+  --tw-prose-bold: var(--color-primary);
+  --tw-prose-bullets: var(--color-primary);
+  --tw-prose-quotes: var(--color-yfgrey);
+  --tw-prose-hr: rgba(255, 255, 255, 0.1);
+
+  --font-inter: "Inter Variable", "Inter", sans-serif;
+}
+
+html {
+  /* Mencegah browser membesarkan teks otomatis di mobile saat orientasi berubah */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  line-height: 1.6;
+}
+
+/* Menghormati preferensi pengguna yang mematikan animasi */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Background dotted */
+.bg-section::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+
+  background-image: radial-gradient(
+    hsla(0, 2%, 51%, 0.5) 0.8px,
+    transparent 0.8px
+  );
+  background-size: 20px 20px;
+  background-repeat: repeat;
+
+  -webkit-mask-image: linear-gradient(
+    to top right,
+    rgba(0, 0, 0, 1) 0%,
+    rgba(0, 0, 0, 0) 100%
+  );
+  mask-image: linear-gradient(
+    to top right,
+    rgba(0, 0, 0, 1) 0%,
+    rgba(0, 0, 0, 0) 100%
+  );
+}
+
+/* Konten di atas background */
+.bg-section > * {
+  position: relative;
+  z-index: 1;
+  transition: transform 0.4s ease;
+}
+
+/* Reset di mobile */
+@media (max-width: 768px) {
+  .bg-section > * {
+    transform: none;
+  }
+}
+
+/* Bahasa Mandarin: pakai Noto Sans SC (dimuat hanya di halaman /zh/) */
+.font-chinese,
+.font-chinese body,
+.font-chinese input,
+.font-chinese button,
+.font-chinese select,
+.font-chinese textarea {
+  font-family: "Noto Sans SC", "Inter Variable", "PingFang SC", "Microsoft YaHei", sans-serif;
+}

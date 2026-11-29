@@ -1,0 +1,56 @@
+---
+import ContactInfo from "../../components/contact/ContactInfo.astro";
+import ContentCard from "../../components/ContentCard.astro";
+import HeroSection from "../../components/HeroSection.astro";
+import Layout from "../../layouts/Layout.astro";
+
+import { getEntry } from "astro:content";
+export async function getStaticPaths() {
+  return [{ params: { lang: "en" } }, { params: { lang: "zh" } }];
+}
+const { lang } = Astro.params;
+const entry = await getEntry("contact", lang);
+if (!entry) {
+  throw new Error(`Data tidak ditemukan untuk bahasa: ${lang}`);
+}
+const { data } = entry;
+// 🔥 SEO CONFIG
+const seo = {
+  en: {
+    title:
+      "Contact Us | Get in Touch with Yifang Group for Support and Business Inquiries",
+    description:
+      "We are always ready to assist you—reach out to Yifang Group for support, inquiries, and professional business solutions.",
+    image: "/images/og/contact-us-en-og.webp",
+  },
+  zh: {
+    title:
+      "联系我们｜易方集团随时为您提供全面支持、业务咨询、专业服务、企业解决方案及跨境发展指导",
+    description:
+      "易方集团随时为您提供全面支持、业务咨询、专业服务和企业解决方案，助力客户优化流程、解决问题、提升运营效率，并为企业跨境发展提供专业指导，实现稳健持续增长与长期价值。",
+    image: "/images/og/contact-us-zh-og.webp",
+  },
+};
+
+const { title, description, image } = seo[lang] ?? seo.en;
+---
+
+<Layout title={title} description={description} image={image}>
+  <HeroSection
+    companies={data.main.companies}
+    url="/images/HEADER-CONTACT-US.webp"
+    description={data.main.description}
+    button={data.main.button}
+  />
+
+  <ContactInfo
+    t1={data.main.t1}
+    t2={data.main.t2}
+    t3={data.main.t3}
+    t4={data.main.t4}
+    t5={data.main.t5}
+    t6={data.main.t6}
+    t7={data.main.t7}
+    t8={data.main.t8}
+  />
+</Layout>

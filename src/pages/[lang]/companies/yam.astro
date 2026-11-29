@@ -1,0 +1,94 @@
+---
+import ContentCard from "../../../components/ContentCard.astro";
+import HeroSection from "../../../components/HeroSection.astro";
+import Layout from "../../../layouts/Layout.astro";
+
+import { getEntry } from "astro:content";
+// 1. WAJIB: Tambahkan fungsi ini agar dynamic route [lang] bekerja
+export async function getStaticPaths() {
+  return [{ params: { lang: "en" } }, { params: { lang: "zh" } }];
+}
+
+const { lang } = Astro.params;
+
+// 2. Ambil data dari content/ysm/en.json atau zh.json
+const entry = await getEntry("yam", lang);
+
+// Jika data tidak ditemukan, berikan fallback agar tidak error
+if (!entry) {
+  throw new Error(`Data tidak ditemukan untuk bahasa: ${lang}`);
+}
+
+const { data } = entry;
+
+// 🔥 SEO CONFIG
+const seo = {
+  en: {
+    title: "PT YIFANG ASSET MANAGEMENT | Industrial Factory & Asset Solutions",
+    description:
+      "PT YIFANG ASSET MANAGEMENT provides industrial factory and asset solutions to support efficient operations and growth.",
+    image: "/images/og/yam-en-og.webp",
+  },
+  zh: {
+    title: "PT YIFANG ASSET MANAGEMENT｜易方资产管理印尼工业厂房解决方案公司",
+    description:
+      "PT YIFANG ASSET MANAGEMENT（YAM）专注于印尼市场，为企业提供专业的工业厂房与资产管理解决方案，协助客户精准匹配最合适的厂房资源，提升运营效率，支持企业长期稳健发展。",
+    image: "/images/og/yam-zh-og.webp",
+  },
+};
+
+const { title, description, image } = seo[lang] ?? seo.en;
+---
+
+<Layout title={title} description={description} image={image}>
+  <HeroSection
+    companies={data.main.companies}
+    url="/images/OUR-COMPANIES-HEADER-YAM.webp"
+    description={data.main.description}
+  />
+
+  <ContentCard
+    subtitle={data.industrial.subtitle}
+    title={data.industrial.title}
+    descriptions={data.industrial.descriptions}
+    imageUrl="/images/YAM-INDUSTRIAL-PLANT-LEASING-750x500-1.webp"
+    alt="YAM-INDUSTRIAL-PLANT-LEASING"
+  />
+
+  <ContentCard
+    subtitle={data.property.subtitle}
+    title={data.property.title}
+    descriptions={data.property.descriptions}
+    imageUrl="/images/YAM-PROPERTY-SERVICES-750x500-1.webp"
+    alt="YAM-PROPERTY-SERVICES"
+    reverse="false"
+  />
+
+  <ContentCard
+    subtitle={data.restaurant.subtitle}
+    title={data.restaurant.title}
+    descriptions={data.restaurant.descriptions}
+    imageUrl="/images/YAM-CATERING-750x500-1.webp"
+    alt="YAM-CATERING"
+  />
+
+  <ContentCard
+    subtitle={data.local.subtitle}
+    title={data.local.title}
+    descriptions={data.local.descriptions}
+    imageUrl="/images/YAM-LOCAL-LOGISTIC-750x500-1.webp"
+    alt="YAM-LOCAL-LOGISTIC"
+    reverse="false"
+  />
+</Layout>
+
+<!-- 
+<ContentCard
+  subtitle=""
+  title=""
+  descriptions={[""]}
+  imageUrl=""
+  alt=""
+  reverse="false"
+/> 
+-->

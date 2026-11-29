@@ -1,0 +1,101 @@
+# PRODUKSI: https://yifang.co.id
+# Salin ke /etc/nginx/sites-available/yifang.co.id, lalu: ln -s ... sites-enabled/ && nginx -t && systemctl reload nginx
+# Sertifikat: certbot --nginx -d yifang.co.id
+# Sesuaikan path proyek (APP) di server: /var/www/yifang-app
+# Salin deploy/yifang-headers.conf ke /etc/nginx/snippets/yifang-headers.conf
+
+map $http_accept_language $yf_lang {
+    default en;
+    ~*^zh  zh;
+}
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name yifang.co.id www.yifang.co.id;
+    return 301 https://yifang.co.id$request_uri;
+}
+
+# www -> non-www
+server {
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
+    server_name www.yifang.co.id;
+    ssl_certificate     /etc/letsencrypt/live/yifang.co.id/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/yifang.co.id/privkey.pem;
+    return 301 https://yifang.co.id$request_uri;
+}
+
+server {
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
+    server_name yifang.co.id;
+
+    ssl_certificate     /etc/letsencrypt/live/yifang.co.id/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/yifang.co.id/privkey.pem;
+
+    root /var/www/yifang-app/releases/current/client;
+    index index.html;
+
+    # Upload gambar dari editor admin (batas aplikasi 12 MB)
+    client_max_body_size 15m;
+
+    gzip on;
+    gzip_comp_level 5;
+    gzip_min_length 1024;
+    gzip_vary on;
+    gzip_types text/plain text/css application/json application/javascript text/xml application/xml image/svg+xml;
+
+    # ---- Admin & API (Node/PM2) ----
+    location ^~ /admin {
+        proxy_pass http://127.0.0.1:4321;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 120s;
+        include snippets/yifang-headers.conf;
+        add_header Cache-Control "no-store" always;
+    }
+    location ^~ /api/ {
+        proxy_pass http://127.0.0.1:4321;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 120s;
+        include snippets/yifang-headers.conf;
+        add_header Cache-Control "no-store" always;
+    }
+
+    # ---- Root: arahkan ke bahasa sesuai browser ----
+    location = / {
+        include snippets/yifang-headers.conf;
+        add_header Vary "Accept-Language" always;
+        add_header Cache-Control "no-store" always;
+        return 302 /$yf_lang/;
+    }
+
+    # ---- Aset ber-hash Astro: cache 1 tahun ----
+    location ^~ /_astro/ {
+        include snippets/yifang-headers.conf;
+        add_header Cache-Control "public, max-age=31536000, immutable" always;
+        try_files $uri =404;
+    }
+
+    # ---- Gambar & font: cache 30 hari ----
+    location ~* \.(?:webp|png|jpe?g|gif|svg|ico|avif|woff2?|mp4|webm)$ {
+        include snippets/yifang-headers.conf;
+        add_header Cache-Control "public, max-age=2592000" always;
+        try_files $uri =404;
+    }
+
+    # ---- Halaman HTML: selalu cek ulang agar artikel baru langsung muncul setelah build ----
+    location / {
+        include snippets/yifang-headers.conf;
+        add_header Cache-Control "public, max-age=0, must-revalidate" always;
+        try_files $uri $uri/index.html $uri/ =404;
+    }
+
+    error_page 404 /404.html;
+}

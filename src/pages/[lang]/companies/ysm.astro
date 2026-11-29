@@ -1,0 +1,122 @@
+---
+import ContentCard from "../../../components/ContentCard.astro";
+import HeroSection from "../../../components/HeroSection.astro";
+import Layout from "../../../layouts/Layout.astro";
+
+// Untuk terjemahan
+import { getEntry } from "astro:content";
+export async function getStaticPaths() {
+  return [{ params: { lang: "en" } }, { params: { lang: "zh" } }];
+}
+const { lang } = Astro.params;
+const entry = await getEntry("ysm", lang);
+if (!entry) {
+  throw new Error(`Data tidak ditemukan untuk bahasa: ${lang}`);
+}
+const { data } = entry;
+
+// 🔥 SEO CONFIG
+const seo = {
+  en: {
+    title:
+      "PT Yifang Sejahtera Mandiri | Professional Corporate Services in Indonesia",
+
+    description:
+      "Professional service company in Indonesia providing reliable business solutions with an experienced team.",
+    image: "/images/og/ysm-en-og.webp",
+  },
+  zh: {
+    title: "PT Yifang Sejahtera Mandiri｜易方胜捷曼迪里印尼专业企业服务公司",
+    description:
+      "PT Yifang Sejahtera Mandiri（YSM）是一家专注于印尼市场的专业服务公司，拥有经验丰富的团队，为企业提供用工管理、运营支持及综合解决方案，协助客户高效应对日常经营中的问题与挑战，实现稳健发展。",
+
+    image: "/images/og/ysm-zh-og.webp",
+  },
+};
+
+const { title, description, image } = seo[lang] ?? seo.en;
+---
+
+<Layout title={title} description={description} image={image}>
+  <HeroSection
+    companies={data.main.companies}
+    url="/images/HEADER-OUR-COMPANIES-YSM.webp"
+    description={data.main.description}
+    button={data.main.button}
+  />
+  <ContentCard
+    subtitle={data.provide.subtitle}
+    title={data.provide.title}
+    descriptions={data.provide.descriptions}
+    imageUrl="/images/OUR-PREMIUM-SERVICES.webp"
+    alt="OUR-PREMIUM-SERVICES"
+  />
+
+  <ContentCard
+    subtitle={data.product.subtitle}
+    title={data.product.title}
+    descriptions={data.product.descriptions}
+    imageUrl="/images/YSM-PUBLIC-CERTIFICATION-750x500-1.webp"
+    alt="YSM-PUBLIC-CERTIFICATION"
+    reverse="true"
+  />
+
+  <ContentCard
+    subtitle={data.company.subtitle}
+    title={data.company.title}
+    descriptions={data.company.descriptions}
+    imageUrl="/images/YSM-COMPANY-REGISTRATION-750x500-1.webp"
+    alt="YSM-COMPANY-REGISTRATION"
+  />
+  <ContentCard
+    subtitle={data.recruitment.subtitle}
+    title={data.recruitment.title}
+    descriptions={data.recruitment.descriptions}
+    imageUrl="/images/YSM-RECRUITMENT-AND-LABOR-DISPATCH-750x500-1.webp"
+    alt="YSM-RECRUITMENT-AND-LABOR-DISPATCH"
+    reverse="false"
+  />
+
+  <ContentCard
+    subtitle={data.bpjs.subtitle}
+    title={data.bpjs.title}
+    descriptions={data.bpjs.descriptions}
+    imageUrl="/images/YSM-BPJS-750x500-1.webp"
+    alt="YSM-BPJS"
+  />
+
+  <ContentCard
+    subtitle={data.public.subtitle}
+    title={data.public.title}
+    descriptions={data.public.descriptions}
+    imageUrl="/images/YSM-PUBLIC-RELATION-MAINTENANCE-750x500-1.webp"
+    alt="YSM-PUBLIC-RELATION-MAINTENANCE"
+    reverse="false"
+  />
+
+  <ContentCard
+    subtitle={data.financial.subtitle}
+    title={data.financial.title}
+    descriptions={data.financial.descriptions}
+    imageUrl="/images/YSM-FINANCIAL-AND-TAX-SERVICES-750x500-1.webp"
+    alt="YSM-FINANCIAL-AND-TAX-SERVICES"
+  />
+
+  <ContentCard
+    subtitle={data.legal.subtitle}
+    title={data.legal.title}
+    descriptions={data.legal.descriptions}
+    imageUrl="/images/YSM-LEGAL-CONSULTATION-750x500-1.webp"
+    alt="YSM-LEGAL-CONSULTATION-750x500-1"
+    reverse="false"
+  />
+</Layout>
+
+<!-- <ContentCard
+  subtitle=""
+  title=""
+  descriptions={[""]}
+  imageUrl=""
+  alt=""
+  reverse="false"
+/> -->

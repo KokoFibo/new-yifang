@@ -1,0 +1,152 @@
+---
+const { t1, t2, t3, t4, t5, t6, t7, t8, t9, t10, t11, t12, t13 } = Astro.props;
+---
+
+<section class="max-w-7xl mx-auto px-6 py-24 bg-[#fcfcfc]">
+  <div class="text-center mb-20 overflow-hidden">
+    <h2
+      id="title"
+      class="text-3xl md:text-5xl font-black text-slate-900 mb-8 tracking-tight"
+    >
+      {t1}
+      <span class="text-red-600">{t2}</span>
+    </h2>
+
+    <div
+      class="flex flex-wrap justify-center gap-6 text-slate-500 font-medium mb-10"
+    >
+      <div
+        class="problem-item flex items-center gap-3 bg-white px-5 py-3 rounded-full shadow-sm border border-slate-100"
+      >
+        <span
+          class="w-6 h-6 flex items-center justify-center bg-red-100 text-red-600 rounded-full text-xs"
+          >✕</span
+        >
+        <span>{t3}</span>
+      </div>
+      <div
+        class="problem-item flex items-center gap-3 bg-white px-5 py-3 rounded-full shadow-sm border border-slate-100"
+      >
+        <span
+          class="w-6 h-6 flex items-center justify-center bg-red-100 text-red-600 rounded-full text-xs"
+          >✕</span
+        >
+        <span>{t4}</span>
+      </div>
+      <div
+        class="problem-item flex items-center gap-3 bg-white px-5 py-3 rounded-full shadow-sm border border-slate-100"
+      >
+        <span
+          class="w-6 h-6 flex items-center justify-center bg-red-100 text-red-600 rounded-full text-xs"
+          >✕</span
+        >
+        <span>{t5}</span>
+      </div>
+    </div>
+
+    <p
+      id="sub-quote"
+      class="text-xl text-slate-400 max-w-3xl mx-auto leading-relaxed font-light italic"
+    >
+      {t6}
+    </p>
+  </div>
+
+  <div
+    id="solution-container"
+    class="bg-white rounded-[3rem] shadow-2xl shadow-slate-200/50 p-10 md:p-16 border border-slate-50 relative overflow-hidden"
+  >
+    <div
+      class="absolute top-0 right-0 -translate-y-1/2 translate-x-1/2 w-64 h-64 bg-red-50 rounded-full blur-3xl opacity-50"
+    >
+    </div>
+
+    <h3
+      id="solution-title"
+      class="text-2xl md:text-3xl font-bold text-center text-slate-800 mb-16 relative z-10"
+    >
+      {t7}
+      <span class="text-red-600">{t8}</span>
+    </h3>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-10">
+      {/* Array data untuk mempermudah mapping di Astro */}
+      {
+        [
+          {
+            icon: "📖",
+            text: t9,
+          },
+          {
+            icon: "👨‍🏫",
+            text: t10,
+          },
+          { icon: "🤝", text: t11 },
+          { icon: "📈", text: t12 },
+          {
+            icon: "⭐",
+            text: t13,
+          },
+        ].map((item) => (
+          <div class="benefit-card group cursor-default">
+            <div class="w-16 h-16 bg-slate-50 text-3xl rounded-2xl flex items-center justify-center mb-6 group-hover:bg-red-600 group-hover:scale-110 group-hover:rotate-3 transition-all duration-300 shadow-sm group-hover:shadow-red-200 group-hover:shadow-lg">
+              {item.icon}
+            </div>
+            <p class="text-slate-600 leading-snug font-medium group-hover:text-slate-900 transition-colors">
+              {item.text}
+            </p>
+          </div>
+        ))
+      }
+    </div>
+  </div>
+</section>
+<script>
+  import { revealTimeline, revealGroup } from "../../scripts/scrollReveal.js";
+
+  // Jalankan animasi setelah DOM siap
+  const initAnimation = () => {
+    // Animasi Header
+    revealTimeline("#title", "top 80%")
+      .from("#title", {
+        y: 50,
+        opacity: 0,
+        duration: 0.8,
+        ease: "power4.out",
+      })
+      .from(
+        ".problem-item",
+        {
+          y: 20,
+          opacity: 0,
+          stagger: 0.1,
+          duration: 0.5,
+          ease: "back.out(1.7)",
+        },
+        "-=0.4",
+      )
+      .from("#sub-quote", { opacity: 0, duration: 1 }, "-=0.2");
+
+    // Animasi Solution Box & Cards
+    revealGroup("#solution-container", {
+      start: "top 75%",
+      y: 100,
+      duration: 1.2,
+      ease: "power3.out",
+    });
+
+    revealGroup(".benefit-card", {
+      y: 40,
+      duration: 0.8,
+      stagger: 0.15,
+    });
+  };
+
+  initAnimation();
+</script>
+<style>
+  /* Menghilangkan scrollbar horizontal jika ada animasi masuk dari samping */
+  section {
+    overflow-x: hidden;
+  }
+</style>

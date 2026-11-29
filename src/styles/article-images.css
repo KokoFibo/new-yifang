@@ -1,0 +1,94 @@
+/* Posisi gambar di dalam artikel: rata kiri / tengah / kanan.
+   Dipakai di halaman artikel (#article-body) dan pratinjau editor admin (#preview). */
+
+.prose img.img-center {
+  display: block;
+  margin-left: auto;
+  margin-right: auto;
+  max-width: 100%;
+  height: auto;
+}
+
+.prose img.img-left,
+.prose img.img-right {
+  max-width: 45%;
+  height: auto;
+  margin-top: 0.4rem;
+  margin-bottom: 1rem;
+}
+
+.prose img.img-left {
+  float: left;
+  margin-right: 1.75rem;
+  margin-left: 0;
+}
+
+.prose img.img-right {
+  float: right;
+  margin-left: 1.75rem;
+  margin-right: 0;
+}
+
+/* Judul bagian selalu mulai di bawah gambar yang mengambang */
+.prose h2,
+.prose h3 {
+  clear: both;
+}
+
+/* Kontainer membungkus float di akhir artikel */
+#article-body,
+#preview {
+  display: flow-root;
+}
+
+/* Layar kecil: gambar kiri/kanan menjadi satu kolom penuh */
+@media (max-width: 640px) {
+  .prose img.img-left,
+  .prose img.img-right {
+    float: none;
+    display: block;
+    max-width: 100%;
+    margin: 1.5rem auto;
+  }
+}
+
+/* ---------- Tabel di artikel & di editor ---------- */
+.prose .table-wrap {
+  overflow-x: auto;
+  margin: 1.5rem 0;
+}
+
+.prose table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.92em;
+}
+
+.prose th,
+.prose td {
+  border: 1px solid #cbd5e1;
+  padding: 0.6rem 0.8rem;
+  vertical-align: top;
+  text-align: left;
+}
+
+.prose th {
+  background: #f1f5f9;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.prose td p,
+.prose th p {
+  margin: 0;
+}
+
+.prose td > * + *,
+.prose th > * + * {
+  margin-top: 0.5rem;
+}
+
+/* Editor visual juga membungkus float */
+.ProseMirror {
+  display: flow-root;
+}

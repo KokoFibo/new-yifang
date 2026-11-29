@@ -1,0 +1,89 @@
+---
+// src/components/Pagination.astro — pagination dengan link nyata (bisa di-crawl)
+import { blogText } from "../i18n/blog";
+import type { Lang } from "../lib/seo";
+
+interface Props {
+  lang: Lang;
+  basePath: string; // mis. /en/blogs/ atau /en/blogs/category/tips/
+  page: number;
+  totalPages: number;
+}
+const { lang, basePath, page, totalPages } = Astro.props;
+const t = blogText[lang];
+
+const hrefFor = (n: number) => (n === 1 ? basePath : `${basePath}page/${n}/`);
+
+// jendela nomor halaman: 1 … (p-1) p (p+1) … N
+const pages: (number | "gap")[] = [];
+for (let n = 1; n <= totalPages; n++) {
+  if (n === 1 || n === totalPages || Math.abs(n - page) <= 1) pages.push(n);
+  else if (pages[pages.length - 1] !== "gap") pages.push("gap");
+}
+
+const linkBase =
+  "inline-flex h-11 min-w-11 items-center justify-center rounded-xl px-3 text-sm font-bold transition-colors";
+---
+
+{
+  totalPages > 1 && (
+    <nav
+      aria-label="Pagination"
+      class="mt-16 flex flex-wrap items-center justify-center gap-2"
+    >
+      {page > 1 ? (
+        <a
+          href={hrefFor(page - 1)}
+          rel="prev"
+          class={`${linkBase} bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-900 hover:text-white`}
+        >
+          ← {t.prev}
+        </a>
+      ) : (
+        <span
+          class={`${linkBase} cursor-not-allowed bg-white text-slate-300 ring-1 ring-slate-100`}
+        >
+          ← {t.prev}
+        </span>
+      )}
+
+      {pages.map((n) =>
+        n === "gap" ? (
+          <span class="px-1 text-slate-400" aria-hidden="true">
+            …
+          </span>
+        ) : n === page ? (
+          <span
+            aria-current="page"
+            class={`${linkBase} bg-primary text-white shadow-lg shadow-primary/30`}
+          >
+            {n}
+          </span>
+        ) : (
+          <a
+            href={hrefFor(n)}
+            class={`${linkBase} bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-900 hover:text-white`}
+          >
+            {n}
+          </a>
+        )
+      )}
+
+      {page < totalPages ? (
+        <a
+          href={hrefFor(page + 1)}
+          rel="next"
+          class={`${linkBase} bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-900 hover:text-white`}
+        >
+          {t.next} →
+        </a>
+      ) : (
+        <span
+          class={`${linkBase} cursor-not-allowed bg-white text-slate-300 ring-1 ring-slate-100`}
+        >
+          {t.next} →
+        </span>
+      )}
+    </nav>
+  )
+}

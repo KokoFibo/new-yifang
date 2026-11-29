@@ -1,0 +1,80 @@
+---
+import Button from "../Button.astro";
+import Carousel from "./Carousel.astro";
+import { getEntry } from "astro:content";
+import { getLangFromUrl } from "../../i18n/utils.js";
+
+const lang = getLangFromUrl(Astro.url);
+const entry = await getEntry("sustainable", lang);
+const { data } = entry;
+---
+
+<section
+  id="business-section"
+  class="bg-section relative flex flex-col items-center justify-center mt-10 lg:mt-24 p-4 lg:p-12 overflow-hidden"
+>
+  <div class="w-full max-w-7xl mx-auto relative z-10">
+    <div class="business-header flex flex-col gap-6 text-center mb-12 md:mb-16">
+      <h5
+        class="text-primary font-bold tracking-widest uppercase text-xs sm:text-sm"
+      >
+        {data.main.subtitle}
+      </h5>
+
+      <h2
+        class="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold leading-tight text-slate-900 max-w-3xl mx-auto"
+      >
+        {data.main.title}
+      </h2>
+
+      <p
+        class="text-yfgrey text-sm sm:text-base lg:text-lg max-w-3xl mx-auto leading-relaxed"
+      >
+        {data.main.description}
+      </p>
+
+      <div class="mt-4">
+        <a
+          href="/"
+          class="inline-block hover:scale-105 transition-transform duration-300"
+        >
+          <Button title={data.main.button} />
+        </a>
+      </div>
+    </div>
+
+    <div class="business-carousel-wrapper w-full overflow-visible">
+      <Carousel />
+    </div>
+  </div>
+</section>
+
+<script>
+  import { revealTimeline } from "../../scripts/scrollReveal.js";
+
+  const headerParts = document.querySelectorAll(".business-header > *");
+  const carousel = document.querySelector(".business-carousel-wrapper");
+
+  if (headerParts.length > 0) {
+    revealTimeline("#business-section", "top 80%")
+      // Animasi Teks Muncul Berurutan
+      .from(headerParts, {
+        y: 30,
+        opacity: 0,
+        duration: 0.8,
+        stagger: 0.2,
+        ease: "power2.out",
+      })
+      // Animasi Carousel Muncul Halus
+      .from(
+        carousel,
+        {
+          opacity: 0,
+          y: 40,
+          duration: 1,
+          ease: "power2.out",
+        },
+        "-=0.4",
+      );
+  }
+</script>

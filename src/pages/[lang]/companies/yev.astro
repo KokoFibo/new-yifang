@@ -1,0 +1,86 @@
+---
+import ContentCard from "../../../components/ContentCard.astro";
+import HeroSection from "../../../components/HeroSection.astro";
+import Layout from "../../../layouts/Layout.astro";
+
+import { getEntry } from "astro:content";
+// 1. WAJIB: Tambahkan fungsi ini agar dynamic route [lang] bekerja
+export async function getStaticPaths() {
+  return [{ params: { lang: "en" } }, { params: { lang: "zh" } }];
+}
+
+const { lang } = Astro.params;
+
+// 2. Ambil data dari content/ysm/en.json atau zh.json
+const entry = await getEntry("yev", lang);
+
+// Jika data tidak ditemukan, berikan fallback agar tidak error
+if (!entry) {
+  throw new Error(`Data tidak ditemukan untuk bahasa: ${lang}`);
+}
+
+const { data } = entry;
+
+// 🔥 SEO CONFIG
+const seo = {
+  en: {
+    title: "PT Yifang Eco Vehicle | Electric & Eco-Friendly Vehicles Indonesia",
+    description:
+      "PT Yifang Eco Vehicle provides electric and eco-friendly vehicle solutions for the Indonesian market.",
+    image: "/images/og/yev-en-og.webp",
+  },
+  zh: {
+    title: "PT Yifang Eco Vehicle｜印尼领先的电动车与环保交通解决方案公司",
+    description:
+      "PT Yifang Eco Vehicle 深耕印尼市场，专注于电动车及环保交通领域，凭借专业团队提供可靠、可持续的绿色出行解决方案，助力企业与社会实现低碳发展。",
+    image: "/images/og/yev-zh-og.webp",
+  },
+};
+
+const { title, description, image } = seo[lang] ?? seo.en;
+---
+
+<Layout title={title} description={description} image={image}>
+  <HeroSection
+    companies={data.main.companies}
+    url="/images/OUR-COMPANIES-HEADER-YEV.webp"
+    description={data.main.description}
+    button={data.main.button}
+  />
+
+  <ContentCard
+    subtitle={data.exquisite.subtitle}
+    title={data.exquisite.title}
+    descriptions={data.exquisite.descriptions}
+    imageUrl="/images/YEV-OUR-SERVICES-750x500-1.webp"
+    alt="YEV-OUR-SERVICES"
+  />
+
+  <ContentCard
+    subtitle={data.twoWheel.subtitle}
+    title={data.twoWheel.title}
+    descriptions={data.twoWheel.descriptions}
+    imageUrl="/images/YEV-TWO-WHEELED-750x500-1.webp"
+    alt="YEV-TWO-WHEELED"
+    reverse="false"
+  />
+
+  <ContentCard
+    subtitle={data.threeWheel.subtitle}
+    title={data.threeWheel.title}
+    descriptions={data.threeWheel.descriptions}
+    imageUrl="/images/YEV-THREE-WHEELED-750x500-1.webp"
+    alt="YEV-THREE-WHEELED"
+  />
+</Layout>
+
+<!-- 
+<ContentCard
+  subtitle=""
+  title=""
+  descriptions={[""]}
+  imageUrl=""
+  alt=""
+  reverse="false"
+/> 
+-->

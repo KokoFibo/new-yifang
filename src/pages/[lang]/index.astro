@@ -1,0 +1,89 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import OneStopSolution from "../../components/home/OneStopSolution.astro";
+import EmsLogos from "../../components/home/EmsLogos.astro";
+import EvsLogos from "../../components/home/EvsLogos.astro";
+import Vision from "../../components/home/Vision.astro";
+import Achievement from "../../components/home/Achievement.astro";
+import Certification from "../../components/home/Certification.astro";
+import Company from "../../components/home/Company.astro";
+import Sustainable from "../../components/home/Sustainable.astro";
+import Hero from "../../components/home/Hero.astro";
+import ChristmasHero from "../../components/home/ChristmasHero.astro";
+
+// Import icon Close untuk modal
+import { X } from "lucide-astro";
+
+import { getEntry } from "astro:content";
+
+export async function getStaticPaths() {
+  return [{ params: { lang: "en" } }, { params: { lang: "zh" } }];
+}
+const { lang } = Astro.params;
+const entryId = lang || "en";
+const entry = await getEntry("homepage", entryId);
+
+if (!entry) {
+  throw new Error(`File JSON tidak ditemukan`);
+}
+
+const data = entry?.data || {
+  hero: { title: "", subtitle: "", button: "" },
+  company: { group: "", profile: "" },
+  trusted: { title: "" },
+};
+
+// 🔥 SEO CONFIG
+const seo = {
+  en: {
+    title: "Enter the Indonesian market with ease | Yifang Group",
+    description:
+      "We help companies expand into Indonesia through compliant workforce recruitment, legal support, and operational services.",
+    image: "/images/og/home-en-og.webp",
+  },
+  zh: {
+    title:
+      "进入印尼市场轻松无忧｜易方集团（Yifang Group）一站式企业服务解决方案",
+    description:
+      "易方集团（Yifang Group）专注于印尼市场，为企业提供用工管理、法律合规及日常运营等一站式支持，帮助企业高效、合规进入并持续拓展印尼市场，降低经营风险，实现长期稳健发展。",
+    image: "/images/og/home-zh-og.webp",
+  },
+};
+
+const { title, description, image } = seo[lang] ?? seo.en;
+---
+
+<Layout title={title} description={description} image={image}>
+  <!-- <Hero /> -->
+
+  <div class="section-reveal">
+    <Hero />
+  </div>
+  <!-- <div class="section-reveal">
+    <ChristmasHero />
+  </div> -->
+  <div class="section-reveal">
+    <OneStopSolution />
+  </div>
+
+  <section
+    class="section-reveal mt-12 md:mt-20 px-4 bg-slate-50 py-12 md:py-20"
+  >
+    <div class="section-reveal"><EmsLogos /></div>
+    <div class="section-reveal"><EvsLogos /></div>
+  </section>
+
+  <section class="mt-12 md:mt-20">
+    <div
+      class="section-reveal w-full h-48 sm:h-52 md:h-64 bg-[url(/images/seragam-biru.webp)] bg-center bg-cover"
+    >
+    </div>
+    <div class="section-reveal"><Vision /></div>
+
+    <div class="section-reveal"><Achievement /></div>
+    <div class="section-reveal"><Certification /></div>
+    <div class="section-reveal"><Company /></div>
+    <div class="section-reveal"><Sustainable /></div>
+    <div class="mb-20 sm:mb-64"></div>
+  </section>
+</Layout>

@@ -1,0 +1,67 @@
+---
+// /en/blogs/category/<tag>/page/2/ dst.
+import Layout from "../../../../../../layouts/Layout.astro";
+import BlogListing from "../../../../../../components/BlogListing.astro";
+import { blogText } from "../../../../../../i18n/blog";
+import { buildListing } from "../../../../../../lib/listing";
+import { getPosts, getCategories } from "../../../../../../lib/blog";
+import { breadcrumbList, collectionPage } from "../../../../../../lib/schema";
+import { SUPPORTED_LANGS, type Lang } from "../../../../../../lib/seo";
+
+export async function getStaticPaths() {
+  const paths: { params: { lang: Lang; tag: string; page: string } }[] = [];
+  for (const lang of SUPPORTED_LANGS) {
+    const cats = getCategories(await getPosts(lang));
+    for (const c of cats) {
+      const { totalPages } = await buildListing(lang, c.slug, 1);
+      for (let n = 2; n <= totalPages; n++) {
+        paths.push({ params: { lang, tag: c.slug, page: String(n) } });
+      }
+    }
+  }
+  return paths;
+}
+
+const lang = Astro.params.lang as Lang;
+const tag = Astro.params.tag as string;
+const pageNum = Number(Astro.params.page);
+const t = blogText[lang];
+const listing = await buildListing(lang, tag, pageNum);
+const active = listing.active!;
+
+const base = `/${lang}/blogs/category/${tag}/`;
+const path = `${base}page/${pageNum}/`;
+const title = `${t.categoryTitle(active.name)} – ${t.pageLabel(pageNum)}`;
+const description = t.categoryDesc(active.name);
+const schema = [
+  collectionPage({ name: title, description, url: path, lang, posts: listing.items }),
+  breadcrumbList([
+    { name: t.home, url: `/${lang}/` },
+    { name: t.blog, url: `/${lang}/blogs/` },
+    { name: active.name, url: base },
+    { name: t.pageLabel(pageNum), url: path },
+  ]),
+];
+---
+
+<Layout
+  title={title}
+  description={description}
+  image={`/images/og/blogs-${lang}-og.webp`}
+  schema={schema}
+  alternates={{ [lang]: path }}
+>
+  <BlogListing
+    lang={lang}
+    heading={active.name}
+    subtitle={description}
+    items={listing.items}
+    allPosts={listing.all}
+    categories={listing.categories}
+    activeCategory={active}
+    basePath={base}
+    page={listing.page}
+    totalPages={listing.totalPages}
+    total={listing.scopedCount}
+  />
+</Layout>

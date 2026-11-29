@@ -1,0 +1,26 @@
+---
+// Kerangka halaman aplikasi admin (Vue). Selalu noindex.
+import "@fontsource-variable/plus-jakarta-sans";
+import "primeicons/primeicons.css";
+import "../admin/admin.css";
+
+interface Props {
+  title?: string;
+}
+const { title = "Yifang Admin" } = Astro.props;
+---
+
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow,noarchive" />
+    <meta name="color-scheme" content="light" />
+    <title>{title}</title>
+    <link rel="icon" href="/favicon.ico" />
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>
